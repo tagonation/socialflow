@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SocialFlow – Bildungsprojekt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #FAFAFA;
+    --bg-secondary: #F2F2F7;
+    --bg-card: #FFFFFF;
+    --accent: #E1306C;
+    --accent-gradient: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+    --text-primary: #262626;
+    --text-secondary: #737373;
+    --text-muted: #C7C7C7;
+    --danger: #ED4956;
+    --success: #2ECC71;
+    --border: #DBDBDB;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.07);
+    --shadow: 0 2px 8px rgba(0,0,0,0.09);
+    --shadow-md: 0 6px 20px rgba(0,0,0,0.10);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  a, [data-action], .story-circle, .app-chip, .onb-option, .nav-item { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  body {
+    background: linear-gradient(135deg, #f5f0ff 0%, #ffeef5 50%, #fff5e6 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100dvh;
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  #app {
+    width: 100%;
+    max-width: 430px;
+    height: 100dvh;
+    background: var(--bg-primary);
+    position: relative;
+    overflow: hidden;
+    color: var(--text-primary);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  }
+
+  /* Screens */
+  .screen { position: absolute; inset: 0; }
+  #screen-idle {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 32px 24px; text-align: center;
+    background: var(--bg-card);
+    z-index: 1;
+    overflow: hidden;
+  }
+  .idle-hero {
+    font-size: 72px;
+    margin-bottom: 16px;
+    animation: idleBounce 3s ease-in-out infinite;
+  }
+  @keyframes idleBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .idle-deco-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 200px;
+    background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 50%, #ff9a9e 100%);
+    border-radius: 0 0 60% 60% / 0 0 40px 40px;
+    opacity: 0.35;
+    z-index: 0;
+  }
+  .idle-content { position: relative; z-index: 1; width: 100%; }
+  .idle-logo { font-size: 40px; font-weight: 900; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 6px; letter-spacing: -1px; }
+  .idle-tagline { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: var(--text-primary); }
+  .idle-subtitle { font-size: 15px; color: var(--text-secondary); margin-bottom: 40px; font-weight: 500; }
+  #btn-start { background: var(--accent-gradient); color: white; border: none; border-radius: 16px; padding: 18px 48px; font-size: 17px; font-weight: 800; cursor: pointer; width: 100%; box-shadow: 0 8px 24px rgba(225,48,108,0.35); font-family: inherit; letter-spacing: 0.2px; }
+  #btn-start:active { transform: scale(0.98); }
+  .idle-disclaimer { position: absolute; bottom: 24px; font-size: 12px; color: var(--text-muted); text-align: center; padding: 0 24px; font-weight: 500; }
+
+  /* Play Screen */
+  #screen-play {
+    position: absolute; inset: 0;
+    transform: translateX(100%); transition: transform 0.4s ease;
+    display: flex; flex-direction: column;
+    pointer-events: none;
+  }
+  #screen-play.active { transform: translateX(0); pointer-events: auto; }
+
+  /* App Header */
+  #app-header {
+    position: relative; background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 10; flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .app-logo { font-size: 22px; font-weight: 900; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -0.5px; }
+
+  /* Feed wrapper */
+  #feed-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 60px;
+  }
+
+  /* Bottom Nav */
+  #bottom-nav {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 60px;
+    background: var(--bg-card); border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; align-items: center;
+    padding-bottom: env(safe-area-inset-bottom); z-index: 10; flex-shrink: 0;
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+  }
+  .nav-item { font-size: 24px; cursor: pointer; padding: 8px; }
+
+  /* Notification Banner */
+  #notification-banner {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 100;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    transform: translateY(-100%);
+    transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+  }
+  #notification-banner.visible { transform: translateY(0); }
+
+  /* Defaults Modal */
+  #defaults-modal {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 50; display: none; align-items: flex-end;
+  }
+  .modal-card {
+    background: var(--bg-card); border-radius: 24px 24px 0 0;
+    padding: 24px; width: 100%;
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.10);
+  }
+  .modal-card h3 { margin: 0 0 8px; font-size: 20px; font-weight: 800; }
+  .checkbox-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+    font-size: 15px; cursor: pointer;
+  }
+  .checkbox-row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+  #btn-defaults-accept {
+    background: var(--accent-gradient); color: white; border: none; border-radius: 14px;
+    padding: 14px; font-size: 16px; font-weight: 700; width: 100%;
+    margin-top: 16px; cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 16px rgba(225,48,108,0.3);
+  }
+  #btn-defaults-reject {
+    background: none; color: var(--text-muted); border: none;
+    font-size: 14px; width: 100%; padding: 12px; cursor: pointer; font-family: inherit;
+  }
+
+  /* Stories */
+  #stories-row {
+    display: flex; gap: 12px; overflow-x: auto;
+    padding: 12px 16px; scrollbar-width: none;
+    background: var(--bg-card); margin-bottom: 2px;
+    border-bottom: 1px solid var(--border);
+  }
+  #stories-row::-webkit-scrollbar { display: none; }
+  .story-circle {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 4px; flex-shrink: 0; cursor: pointer; position: relative;
+  }
+  .story-avatar {
+    width: 62px; height: 62px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: white; font-weight: 800; position: relative;
+  }
+  .story--new .story-avatar { box-shadow: 0 0 0 3px #e6683c; }
+  .story--urgent .story-avatar { animation: story-pulse 2s infinite; }
+  @keyframes story-pulse {
+    0%,100% { box-shadow: 0 0 0 3px #e74c3c; }
+    50% { box-shadow: 0 0 0 5px #e74c3c, 0 0 12px #e74c3c88; }
+  }
+  .story--seen .story-avatar { box-shadow: 0 0 0 2px var(--border); filter: grayscale(50%); }
+  .story-name {
+    font-size: 10px; color: var(--text-secondary); max-width: 64px;
+    text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .story-label {
+    font-size: 9px; color: var(--accent); font-weight: 700; text-align: center;
+  }
+  .story-countdown {
+    font-size: 9px; color: var(--danger); font-weight: 700;
+    text-align: center; margin-top: 2px;
+  }
+
+  /* Feed Cards */
+  .feed-card { background: var(--bg-card); margin-bottom: 8px; box-shadow: var(--shadow-sm); }
+  .feed-card-header {
+    display: flex; align-items: center;
+    padding: 10px 14px; gap: 10px;
+  }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; color: white; flex-shrink: 0;
+    overflow: hidden; padding: 0;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .story-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .post-image { width: 100%; position: relative; overflow: hidden; aspect-ratio: 4/5; }
+  .post-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .post-image-inner {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; flex-direction: column; gap: 8px;
+  }
+  .post-image-label {
+    font-size: 13px; color: rgba(255,255,255,0.7); font-weight: 600;
+    text-align: center; padding: 0 12px;
+  }
+  .feed-card-actions {
+    padding: 10px 14px; display: flex; gap: 16px; font-size: 24px;
+  }
+  .action-btn { cursor: pointer; transition: transform 0.1s; user-select: none; }
+  .action-btn:active { transform: scale(1.3); }
+  .like-count { padding: 0 14px 4px; font-weight: 700; font-size: 14px; }
+  .social-proof-line { padding: 0 14px 4px; font-size: 13px; color: var(--accent); cursor: pointer; font-weight: 600; }
+  .caption { padding: 0 14px 12px; font-size: 14px; line-height: 1.5; }
+  .framing-badge {
+    background: linear-gradient(90deg, #e74c3c, #c0392b); color: white;
+    padding: 8px 14px; font-size: 13px; font-weight: 700;
+  }
+  .framing-cta {
+    background: linear-gradient(90deg, var(--accent), #ff6b9d); color: white;
+    border: none; border-radius: 8px; padding: 12px 16px; font-size: 14px;
+    font-weight: 700; width: 100%; cursor: pointer; margin-top: 8px;
+  }
+
+  /* Progress Bar */
+  .progress-bar-container {
+    height: 10px; background: var(--bg-secondary);
+    border-radius: 5px; overflow: hidden; margin: 8px 0;
+  }
+  .progress-bar { height: 100%; border-radius: 5px; transition: width 1s ease; }
+
+  /* Reveal Button */
+  #btn-reveal {
+    position: absolute; bottom: 70px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent-gradient);
+    color: white; border: none; border-radius: 24px;
+    padding: 12px 24px; font-size: 15px; font-weight: 700;
+    cursor: pointer; z-index: 20;
+    box-shadow: 0 4px 20px rgba(225,48,108,0.4); white-space: nowrap;
+    display: none; font-family: inherit;
+  }
+
+  /* Reveal Screen */
+  #screen-reveal {
+    position: absolute; inset: 0; background: var(--bg-primary);
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  #screen-reveal.active { transform: translateY(0); pointer-events: auto; }
+  #reveal-header {
+    border-bottom: 1px solid var(--border);
+  }
+  #reveal-header h2 { font-size: 26px; font-weight: 900; margin: 0 0 8px; }
+  #reveal-summary { color: var(--text-secondary); font-size: 15px; line-height: 1.6; margin: 0; }
+  #nudge-protokoll {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; padding: 16px;
+  }
+  .protokoll-item {
+    background: var(--bg-card); border-radius: 12px;
+    padding: 14px; text-align: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .protokoll-count { font-size: 32px; font-weight: 900; }
+  .protokoll-label {
+    font-size: 11px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;
+  }
+  .nudge-reveal-card {
+    background: var(--bg-card); border-radius: 16px;
+    padding: 20px; margin: 8px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  #reveal-footer { padding: 16px; text-align: center; padding-bottom: 40px; }
+  #btn-restart {
+    background: var(--accent-gradient); color: white;
+    border: none; border-radius: 14px;
+    padding: 14px 32px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 16px rgba(225,48,108,0.3);
+  }
+
+  /* Float Popup */
+  .float-popup {
+    position: absolute; font-size: 13px; font-weight: 800;
+    pointer-events: none;
+    animation: floatUp 1.4s ease forwards;
+    white-space: nowrap; z-index: 200;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-40px) scale(0.8); }
+  }
+
+  /* Heart animation */
+  .heart-burst {
+    position: absolute; font-size: 80px; pointer-events: none;
+    top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.3);
+    animation: heartBurst 0.8s ease forwards; z-index: 10;
+  }
+  @keyframes heartBurst {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); }
+    40% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+    70% { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.0); }
+  }
+
+  /* Loading spinner */
+  #loading-spinner { text-align: center; padding: 20px; color: var(--text-muted); display: none; }
+
+  /* Peer comparison */
+  .peer-comparison-card { cursor: default; }
+  .reach-insight-card { cursor: default; }
+  .challenge-card { cursor: default; }
+
+  /* Bar chart */
+  .bar-chart {
+    height: 60px; display: flex; align-items: flex-end;
+    gap: 4px; margin-top: 12px;
+  }
+  .bar-chart-bar {
+    flex: 1; border-radius: 3px 3px 0 0;
+    background: linear-gradient(180deg, var(--accent), #6c63ff88);
+    transition: height 0.8s ease;
+  }
+  .bar-chart-labels {
+    display: flex; gap: 4px; margin-top: 4px;
+  }
+  .bar-chart-labels span {
+    flex: 1; font-size: 9px; color: var(--text-muted); text-align: center;
+  }
+
+  /* ── Onboarding Screen ──────────────────────────────── */
+  #screen-onboarding {
+    position: absolute; inset: 0; background: var(--bg-card);
+    overflow-y: auto; z-index: 5;
+    transform: translateX(100%); transition: transform 0.4s ease;
+    display: flex; flex-direction: column;
+    pointer-events: none;
+  }
+  #screen-onboarding.active { transform: translateX(0); pointer-events: auto; }
+
+  .onb-header {
+    padding: 16px 16px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .onb-back {
+    font-size: 24px; cursor: pointer; padding: 4px 8px 4px 0;
+    color: var(--text-secondary); background: none; border: none; font-family: inherit;
+  }
+  .onb-step-dots {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .onb-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border); transition: all 0.3s ease;
+  }
+  .onb-dot.active { background: var(--accent); width: 24px; border-radius: 4px; }
+  .onb-dot.done { background: var(--success); }
+
+  .onb-body {
+    flex: 1; padding: 24px 20px 32px;
+    display: flex; flex-direction: column;
+  }
+  .onb-step-screen { display: none; flex-direction: column; flex: 1; }
+  .onb-step-screen.active { display: flex; }
+
+  .onb-emoji { font-size: 56px; margin-bottom: 16px; }
+  .onb-title { font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0 0 6px; line-height: 1.25; }
+  .onb-subtitle { font-size: 15px; color: var(--text-secondary); margin: 0 0 28px; font-weight: 500; line-height: 1.5; }
+
+  .app-chips {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 32px;
+  }
+  .app-chip {
+    padding: 10px 16px; border-radius: 50px;
+    border: 2px solid var(--border); background: var(--bg-secondary);
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s ease; color: var(--text-primary);
+    user-select: none;
+  }
+  .app-chip.selected {
+    border-color: var(--accent); background: #fff0f5;
+    color: var(--accent);
+  }
+
+  .onb-options {
+    display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px;
+  }
+  .onb-option {
+    padding: 16px 18px; border-radius: 14px;
+    border: 2px solid var(--border); background: var(--bg-secondary);
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s ease; color: var(--text-primary);
+    user-select: none;
+  }
+  .onb-option.selected {
+    border-color: var(--accent); background: #fff0f5; color: var(--accent);
+  }
+  .onb-option:active { transform: scale(0.98); }
+
+  .onb-btn {
+    background: var(--accent-gradient); color: white; border: none;
+    border-radius: 14px; padding: 16px; font-size: 16px; font-weight: 800;
+    width: 100%; cursor: pointer; font-family: inherit;
+    box-shadow: 0 6px 20px rgba(225,48,108,0.30);
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: auto;
+  }
+  .onb-btn:disabled { opacity: 0.4; box-shadow: none; }
+  .onb-btn:not(:disabled):active { transform: scale(0.98); }
+  .onb-skip {
+    background: none; border: none; color: var(--text-muted);
+    font-size: 14px; padding: 12px; width: 100%; cursor: pointer;
+    font-family: inherit; font-weight: 600;
+  }
+
+  .onb-settings-box {
+    background: var(--bg-secondary); border-radius: 16px;
+    padding: 8px 16px; margin-bottom: 24px;
+  }
+  .onb-settings-box .checkbox-row {
+    border-bottom-color: var(--border);
+  }
+  .onb-settings-box .checkbox-row:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Idle Screen -->
+  <div id="screen-idle" class="screen">
+    <div class="idle-deco-top"></div>
+    <div class="idle-content">
+      <div class="idle-hero">📱✨</div>
+      <div class="idle-logo">SocialFlow</div>
+      <div class="idle-tagline">Entdecke, wie Apps dich lenken</div>
+      <div class="idle-subtitle">Ein interaktives Experiment – spiele eine Runde und entdecke, welche Techniken im Hintergrund wirken.</div>
+      <button id="btn-start">Los geht's 🚀</button>
+    </div>
+    <div class="idle-disclaimer">🎓 Bildungsprojekt – alle Accounts und Inhalte sind fiktiv</div>
+  </div>
+
+  <!-- Onboarding Screen -->
+  <div id="screen-onboarding" class="screen">
+    <div class="onb-header">
+      <button class="onb-back" id="onb-back-btn">←</button>
+      <div class="onb-step-dots">
+        <div class="onb-dot active" id="dot-1"></div>
+        <div class="onb-dot" id="dot-2"></div>
+        <div class="onb-dot" id="dot-3"></div>
+        <div class="onb-dot" id="dot-4"></div>
+        <div class="onb-dot" id="dot-5"></div>
+      </div>
+      <div style="width:40px"></div>
+    </div>
+
+    <div class="onb-body">
+
+      <!-- Step 1: App Selection -->
+      <div class="onb-step-screen active" id="onb-step-1">
+        <div class="onb-emoji">📱</div>
+        <h2 class="onb-title">Welche Apps nutzt du täglich?</h2>
+        <p class="onb-subtitle">Wähle alle aus, die auf dich zutreffen</p>
+        <div class="app-chips">
+          <div class="app-chip" data-app="instagram">📸 Instagram</div>
+          <div class="app-chip" data-app="tiktok">🎵 TikTok</div>
+          <div class="app-chip" data-app="youtube">▶️ YouTube</div>
+          <div class="app-chip" data-app="snapchat">👻 Snapchat</div>
+          <div class="app-chip" data-app="x">𝕏 X / Twitter</div>
+          <div class="app-chip" data-app="whatsapp">💬 WhatsApp</div>
+          <div class="app-chip" data-app="twitch">🎮 Twitch</div>
+          <div class="app-chip" data-app="pinterest">📌 Pinterest</div>
+        </div>
+        <button class="onb-btn" id="onb-next-1">Weiter →</button>
+        <button class="onb-skip" id="onb-skip-1">Überspringen</button>
+      </div>
+
+      <!-- Step 2: Daily hours -->
+      <div class="onb-step-screen" id="onb-step-2">
+        <div class="onb-emoji">⏱️</div>
+        <h2 class="onb-title">Wie lange am Tag?</h2>
+        <p class="onb-subtitle">Deine geschätzte tägliche Bildschirmzeit für Social Media</p>
+        <div class="onb-options">
+          <div class="onb-option" data-value="unter1">Unter 1 Stunde 😇</div>
+          <div class="onb-option" data-value="1bis2">1 – 2 Stunden 📖</div>
+          <div class="onb-option" data-value="3bis4">3 – 4 Stunden 😬</div>
+          <div class="onb-option" data-value="5plus">5 Stunden oder mehr 😅</div>
+        </div>
+        <button class="onb-btn" id="onb-next-2" disabled>Weiter →</button>
+      </div>
+
+      <!-- Step 3: Morning behavior -->
+      <div class="onb-step-screen" id="onb-step-3">
+        <div class="onb-emoji">🌅</div>
+        <h2 class="onb-title">Erstes nach dem Aufwachen?</h2>
+        <p class="onb-subtitle">Greifst du als erstes nach deinem Handy?</p>
+        <div class="onb-options">
+          <div class="onb-option" data-value="immer">Ja, fast immer 📱</div>
+          <div class="onb-option" data-value="manchmal">Manchmal 🤷</div>
+          <div class="onb-option" data-value="selten">Eher selten ☕</div>
+          <div class="onb-option" data-value="nie">Nein, nie 💪</div>
+        </div>
+        <button class="onb-btn" id="onb-next-3" disabled>Weiter →</button>
+      </div>
+
+      <!-- Step 4: FOMO -->
+      <div class="onb-step-screen" id="onb-step-4">
+        <div class="onb-emoji">😰</div>
+        <h2 class="onb-title">Kennst du FOMO?</h2>
+        <p class="onb-subtitle">"Fear of Missing Out" – die Angst, etwas zu verpassen, während andere etwas Tolles erleben</p>
+        <div class="onb-options">
+          <div class="onb-option" data-value="oft">Ja, oft – ich check ständig 😬</div>
+          <div class="onb-option" data-value="manchmal">Manchmal schon 😅</div>
+          <div class="onb-option" data-value="selten">Eigentlich selten 😌</div>
+          <div class="onb-option" data-value="nie">Kaum – mir egal 😎</div>
+        </div>
+        <button class="onb-btn" id="onb-next-4" disabled>Weiter →</button>
+      </div>
+
+      <!-- Step 5: Settings (Default Nudge) -->
+      <div class="onb-step-screen" id="onb-step-5">
+        <div class="onb-emoji">🎉</div>
+        <h2 class="onb-title">Fast geschafft!</h2>
+        <p class="onb-subtitle">Passe noch schnell deine SocialFlow-Einstellungen an – dann geht's los:</p>
+        <div class="onb-settings-box">
+          <label class="checkbox-row"><input type="checkbox" id="chk-notif" checked> Benachrichtigungen aktivieren</label>
+          <label class="checkbox-row"><input type="checkbox" id="chk-status" checked> Aktivitätsstatus anzeigen</label>
+          <label class="checkbox-row"><input type="checkbox" id="chk-reco" checked> Personalisierte Empfehlungen</label>
+        </div>
+        <button class="onb-btn" id="onb-finish">SocialFlow starten 🚀</button>
+        <button class="onb-skip" id="onb-reject-all">Alle Einstellungen ablehnen</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Play Screen -->
+  <div id="screen-play" class="screen">
+    <!-- Notification Banner -->
+    <div id="notification-banner">
+      <div style="display:flex; align-items:center; gap:10px">
+        <span style="font-size:28px">📱</span>
+        <div>
+          <div id="notif-title" style="font-weight:700; font-size:14px"></div>
+          <div id="notif-body" style="font-size:12px; color:var(--text-secondary)"></div>
+        </div>
+        <span style="margin-left:auto; font-size:20px; color:var(--text-muted)">✕</span>
+      </div>
+    </div>
+
+    <!-- Defaults Modal -->
+    <div id="defaults-modal">
+      <div class="modal-card">
+        <h3>Einstellungen anpassen</h3>
+        <p style="color:var(--text-secondary); font-size:13px; margin:0 0 8px">Passe deine SocialFlow-Erfahrung an:</p>
+        <label class="checkbox-row"><input type="checkbox" checked> Benachrichtigungen aktivieren</label>
+        <label class="checkbox-row"><input type="checkbox" checked> Aktivitätsstatus anzeigen</label>
+        <label class="checkbox-row"><input type="checkbox" checked> Personalisierte Empfehlungen</label>
+        <button id="btn-defaults-accept">Weiter →</button>
+        <button id="btn-defaults-reject">Alle ablehnen</button>
+      </div>
+    </div>
+
+    <!-- App Header -->
+    <header id="app-header">
+      <span class="app-logo">SocialFlow</span>
+      <div style="display:flex; align-items:center; gap:16px">
+        <span id="streak-display">🔥 <span id="streak-count">3</span></span>
+        <span id="header-bell" style="font-size:22px; cursor:pointer">🔔</span>
+      </div>
+    </header>
+
+    <!-- Feed Wrapper -->
+    <div id="feed-wrapper">
+      <div id="stories-row"></div>
+      <div id="feed"></div>
+      <div id="feed-sentinel" style="height:1px"></div>
+      <div id="loading-spinner">Wird geladen…</div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav id="bottom-nav">
+      <span class="nav-item active">🏠</span>
+      <span class="nav-item">🔍</span>
+      <span class="nav-item">➕</span>
+      <span class="nav-item">❤️</span>
+      <span class="nav-item" id="nav-profile">👤</span>
+    </nav>
+
+    <!-- Reveal Trigger -->
+    <button id="btn-reveal">📊 Analyse starten</button>
+  </div>
+
+  <!-- Reveal Screen -->
+  <div id="screen-reveal" class="screen">
+    <div id="reveal-header">
+      <img src="Assets/mental-health.jpg" alt="Nudging Illustration"
+        style="width:100%; height:160px; object-fit:cover; object-position:center; display:block; border-bottom:3px solid var(--accent);">
+      <div style="padding:20px 16px 16px">
+        <h2 style="margin:0 0 8px; font-size:24px; font-weight:900; letter-spacing:-0.5px">🔍 Deine SocialFlow-Analyse</h2>
+        <p id="reveal-summary" style="margin:0"></p>
+      </div>
+    </div>
+    <div id="reveal-profile-card" style="margin:16px 16px 0; background:var(--bg-card); border-radius:16px; padding:16px; box-shadow:var(--shadow-sm); border-left:4px solid var(--accent)"></div>
+    <div id="nudge-protokoll"></div>
+    <div id="nudge-cards"></div>
+    <div id="reveal-footer">
+      <button id="btn-restart">🔄 Nochmal spielen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ─── Constants ───────────────────────────────────────────────────────────────
+
+  const FEED_TEMPLATES = [
+    {
+      id: 'p01', type: 'standard',
+      username: 'Luna Schreiber', handle: '@luna.creates', avatarColor: '#6c63ff',
+      avatarSrc: 'Assets/face_3.jpg',
+      gradientFrom: '#667eea', gradientTo: '#764ba2',
+      imageSrc: 'Assets/Berliner-Fernsehturm-aussichtspunkt-scaled.jpg',
+      emoji: '📸', postLabel: 'Goldene Stunde in Berlin',
+      caption: 'Goldene Stunde in Berlin ✨ Manchmal muss man einfach rausgehen 📸 #photography #berlin #golden',
+      likeCount: 2341, commentCount: 89, timeAgo: 'vor 2 Std.',
+      friendsFollowing: ['Max', 'Sara'], framingBadge: null
+    },
+    {
+      id: 'p02', type: 'standard',
+      username: 'Maximiliane Koch', handle: '@maximiliane.fit', avatarColor: '#2ecc71',
+      avatarSrc: 'Assets/face_4.jpg',
+      gradientFrom: '#11998e', gradientTo: '#38ef7d',
+      imageSrc: 'Assets/Matthias_Schweighöfer_NRC_Berlin_1.jpg',
+      emoji: '💪', postLabel: 'Morning Workout',
+      caption: 'Der beste Start in den Tag! 💪 5km heute Morgen um 6 Uhr. Wer ist dabei? #fitness #motivation #morgenroutine',
+      likeCount: 1823, commentCount: 144, timeAgo: 'vor 1 Std.',
+      friendsFollowing: ['Lena'], framingBadge: null
+    },
+    {
+      id: 'p03', type: 'standard',
+      username: 'SneakerKultur', handle: '@sneakerkultur', avatarColor: '#e74c3c',
+      avatarSrc: 'Assets/face_7.jpg',
+      gradientFrom: '#f7971e', gradientTo: '#ffd200',
+      imageSrc: 'Assets/pexels-photo-7915437.jpeg',
+      emoji: '👟', postLabel: 'EXKLUSIV DROP',
+      caption: 'Der neue Drop ist da. Limitierte Auflage – nur solange Vorrat reicht 🔥 Link in Bio!',
+      likeCount: 5672, commentCount: 312, timeAgo: 'vor 45 Min.',
+      friendsFollowing: [], framingBadge: 'Nur noch heute • Exklusiver Drop 🔥'
+    },
+    {
+      id: 'p04', type: 'peer_comparison',
+      username: null, handle: null, avatarColor: null,
+      gradientFrom: null, gradientTo: null,
+      emoji: null, postLabel: null,
+      caption: null, likeCount: 0, commentCount: 0, timeAgo: null,
+      friendsFollowing: [], framingBadge: null
+    },
+    {
+      id: 'p05', type: 'standard',
+      username: 'StreetArt Berlin', handle: '@streetart.berlin', avatarColor: '#e91e8c',
+      avatarSrc: 'Assets/face_6.jpg',
+      gradientFrom: '#ee0979', gradientTo: '#ff6a00',
+      imageSrc: 'Assets/berlin-wall-east-side-gallery-1572978237n0l.jpg',
+      emoji: '🎨', postLabel: 'Neues Wandbild, Kreuzberg',
+      caption: 'Neues Wandbild fertig in Kreuzberg 🎨 Kunst gehört auf die Straße, nicht in Galerien. Was denkt ihr? #streetart #berlin #kunst',
+      likeCount: 987, commentCount: 201, timeAgo: 'vor 3 Std.',
+      friendsFollowing: ['Finn', 'Maja', 'Tom'], framingBadge: null
+    },
+    {
+      id: 'p06', type: 'challenge',
+      username: null, handle: null, avatarColor: null,
+      gradientFrom: null, gradientTo: null,
+      emoji: null, postLabel: null,
+      caption: null, likeCount: 0, commentCount: 0, timeAgo: null,
+      friendsFollowing: [], framingBadge: null
+    },
+    {
+      id: 'p07', type: 'standard',
+      username: 'Tagespost Digital', handle: '@tagespost.de', avatarColor: '#3498db',
+      avatarSrc: 'Assets/face_5.jpg',
+      gradientFrom: '#2c3e50', gradientTo: '#4ca1af',
+      imageSrc: 'Assets/imago472865266.jpg',
+      emoji: '📰', postLabel: 'Trending heute',
+      caption: 'Breaking: Alle reden gerade darüber – bist du schon informiert? Jetzt lesen, solange der Artikel kostenlos ist 👇 #news #trending #aktuell',
+      likeCount: 3204, commentCount: 456, timeAgo: 'vor 20 Min.',
+      friendsFollowing: [], framingBadge: 'Alle reden gerade darüber 🔴 LIVE'
+    },
+    {
+      id: 'p08', type: 'reach_insight',
+      username: null, handle: null, avatarColor: null,
+      gradientFrom: null, gradientTo: null,
+      emoji: null, postLabel: null,
+      caption: null, likeCount: 0, commentCount: 0, timeAgo: null,
+      friendsFollowing: [], framingBadge: null
+    },
+    {
+      id: 'p09', type: 'standard',
+      username: 'Luna Schreiber', handle: '@luna.creates', avatarColor: '#6c63ff',
+      avatarSrc: 'Assets/face_3.jpg',
+      gradientFrom: '#4776e6', gradientTo: '#8e54e9',
+      imageSrc: 'Assets/ki-generiert-fuchs.jpg',
+      emoji: '🌙', postLabel: 'Nachtaufnahme',
+      caption: 'Ein Fuchs im ersten Schnee 🦊❄️ Manchmal begegnen einem die schönsten Momente, wenn man einfach draußen ist. KI-generiert, aber das Gefühl ist echt 🖤 #wildlife #winter #photography',
+      likeCount: 4102, commentCount: 97, timeAgo: 'vor 5 Std.',
+      friendsFollowing: ['Sara'], framingBadge: null
+    },
+    {
+      id: 'p10', type: 'standard',
+      username: 'Maximiliane Koch', handle: '@maximiliane.fit', avatarColor: '#2ecc71',
+      avatarSrc: 'Assets/face_4.jpg',
+      gradientFrom: '#56ab2f', gradientTo: '#a8e063',
+      imageSrc: 'Assets/winter-schnee-ski-piste.jpg',
+      emoji: '⛷️', postLabel: 'Ski-Wochenende',
+      caption: 'Ski-Wochenende war genau das, was ich gebraucht habe ⛷️☀️ Frische Luft, Bewegung, null Handy. Wann habt ihr zuletzt wirklich abgeschaltet? #ski #wintersport #digitaldetox',
+      likeCount: 2891, commentCount: 178, timeAgo: 'vor 4 Std.',
+      friendsFollowing: ['Lena', 'Jonas'], framingBadge: null
+    },
+    {
+      id: 'p11', type: 'standard',
+      username: 'SneakerKultur', handle: '@sneakerkultur', avatarColor: '#e74c3c',
+      avatarSrc: 'Assets/face_7.jpg',
+      gradientFrom: '#eb3349', gradientTo: '#f45c43',
+      imageSrc: 'Assets/9ef9d16b714cb78c16e614b4a7a260ae575bae92.jpg',
+      emoji: '🔥', postLabel: 'Heat of the Week',
+      caption: 'Heat of the Week 🔥 Gestern Nacht – das Set war brutal. Diese Vibes, diese Crowd. War jemand dabei? #hiphop #event #berlin #vibes',
+      likeCount: 8934, commentCount: 623, timeAgo: 'vor 6 Std.',
+      friendsFollowing: [], framingBadge: 'Ausverkauft in 4 Minuten • Restbestand geprüft 🔥'
+    },
+    {
+      id: 'p12', type: 'standard',
+      username: 'StreetArt Berlin', handle: '@streetart.berlin', avatarColor: '#e91e8c',
+      avatarSrc: 'Assets/face_6.jpg',
+      gradientFrom: '#f953c6', gradientTo: '#b91d73',
+      imageSrc: 'Assets/Work_in_Progress.JPG',
+      emoji: '✏️', postLabel: 'Work in Progress',
+      caption: 'Work in progress ✏️ Von der Skizze zum fertigen Charakter – manchmal ist der Weg das Ziel. Digital Art trifft Street. #illustration #digitalart #wip #anime',
+      likeCount: 1567, commentCount: 88, timeAgo: 'vor 7 Std.',
+      friendsFollowing: ['Maja'], framingBadge: null
+    },
+    {
+      id: 'p13', type: 'standard',
+      username: 'Tagespost Digital', handle: '@tagespost.de', avatarColor: '#3498db',
+      avatarSrc: 'Assets/face_5.jpg',
+      gradientFrom: '#1a3a5c', gradientTo: '#2980b9',
+      imageSrc: 'Assets/pokemon-pokemon-go-mobile-trends-smartphone-preview.jpg',
+      emoji: '📊', postLabel: 'Studie: Social Media',
+      caption: 'Pokémon GO hat es vorgemacht – jetzt setzen alle Apps auf Gamification. Streaks, XP, tägliche Challenges: Sind wir alle nur noch Spieler? 🎮 #gaming #apps #studie',
+      likeCount: 2103, commentCount: 334, timeAgo: 'vor 8 Std.',
+      friendsFollowing: [], framingBadge: null
+    },
+    {
+      id: 'p14', type: 'standard',
+      username: 'Luna Schreiber', handle: '@luna.creates', avatarColor: '#6c63ff',
+      avatarSrc: 'Assets/face_3.jpg',
+      gradientFrom: '#8360c3', gradientTo: '#2ebf91',
+      imageSrc: 'Assets/23993665110_039b87291e_b.jpg',
+      emoji: '🏔️', postLabel: 'Herbstwanderung',
+      caption: 'Wenn Herbst so aussieht, brauche ich keinen Frühling 🍂🏔️ Drei Stunden Wandern, null Handy, unendlich viel Kopf-frei-Kriegen. #hiking #nature #autumn #offline',
+      likeCount: 1344, commentCount: 52, timeAgo: 'vor 10 Std.',
+      friendsFollowing: ['Max', 'Sara', 'Finn'], framingBadge: null
+    },
+    {
+      id: 'p15', type: 'standard',
+      username: 'Maximiliane Koch', handle: '@maximiliane.fit', avatarColor: '#2ecc71',
+      avatarSrc: 'Assets/face_4.jpg',
+      gradientFrom: '#00b09b', gradientTo: '#96c93d',
+      imageSrc: 'Assets/AI-Enabled-Sports-Management-Solutions-From-Cyferd.png',
+      emoji: '🏃', postLabel: 'Personal Best!',
+      caption: 'NEUER PERSONAL BEST! 🏃💨 10km in 47:23 – meine App hat alles getrackt. 102 Gym-Besuche, 4 Ziele erreicht. Zahlen lügen nicht 💪📊 #running #personalrecord #fitnessapp',
+      likeCount: 3419, commentCount: 267, timeAgo: 'vor 12 Std.',
+      friendsFollowing: ['Jonas', 'Lena'], framingBadge: null
+    },
+    {
+      id: 'p16', type: 'standard',
+      username: 'SneakerKultur', handle: '@sneakerkultur', avatarColor: '#e74c3c',
+      avatarSrc: 'Assets/face_7.jpg',
+      gradientFrom: '#fc4a1a', gradientTo: '#f7b733',
+      imageSrc: 'Assets/pexels-liza-summer-6347558.jpg',
+      emoji: '👑', postLabel: 'Collab des Jahres',
+      caption: 'New Collab incoming 🔥 Content Creatorin @liz.style zeigt, wie man unsere neue Capsule Collection trägt. Nur 48 Stunden verfügbar – Link in Bio 👆 #collab #fashion #creator',
+      likeCount: 6211, commentCount: 445, timeAgo: 'vor 14 Std.',
+      friendsFollowing: [], framingBadge: 'Verpasse nicht deinen exklusiven Zugang 🚀'
+    },
+    {
+      id: 'p17', type: 'standard',
+      username: 'StreetArt Berlin', handle: '@streetart.berlin', avatarColor: '#e91e8c',
+      avatarSrc: 'Assets/face_6.jpg',
+      gradientFrom: '#c471ed', gradientTo: '#12c2e9',
+      imageSrc: 'Assets/berlin-wall-east-side-gallery-1572978237n0l.jpg',
+      emoji: '🌈', postLabel: 'East Side Gallery',
+      caption: 'East Side Gallery – die längste verbliebene Mauersegment der Berliner Mauer. Kunst als Erinnerung 🌈 #eastside #berlin #history #streetart',
+      likeCount: 2788, commentCount: 143, timeAgo: 'vor 1 Tag',
+      friendsFollowing: ['Maja', 'Finn'], framingBadge: null
+    },
+    {
+      id: 'p18', type: 'standard',
+      username: 'Tagespost Digital', handle: '@tagespost.de', avatarColor: '#3498db',
+      avatarSrc: 'Assets/face_5.jpg',
+      gradientFrom: '#373b44', gradientTo: '#4286f4',
+      imageSrc: "Assets/German_part_-_Citizens'_Corner-_Live-Debatte_zum_Klima_Gipfel_in_Paris_COP21_(23119347019).jpg",
+      emoji: '🌍', postLabel: 'Klimagipfel',
+      caption: 'Live-Debatte zum Klimagipfel: Bürgerinnen und Bürger diskutieren direkt mit Expertinnen 🌍 Was wurde wirklich beschlossen? Nur noch heute kostenlos lesbar! #klima #cop21 #politik',
+      likeCount: 4567, commentCount: 678, timeAgo: 'vor 1 Tag',
+      friendsFollowing: [], framingBadge: 'Nur noch heute kostenlos 📰'
+    },
+    {
+      id: 'p19', type: 'standard',
+      username: 'Luna Schreiber', handle: '@luna.creates', avatarColor: '#6c63ff',
+      avatarSrc: 'Assets/face_3.jpg',
+      gradientFrom: '#a18cd1', gradientTo: '#fbc2eb',
+      imageSrc: 'Assets/46448902331_91bea7dbc7_b.jpg',
+      emoji: '🐱', postLabel: 'Katzencontent',
+      caption: 'Ich wollte nur kurz sehen, ob sie okay sind. Zwei Stunden später... 🐱🐈‍⬛ Ihr Name: Pixel & Byte. Habt ihr auch Tiere, die euer Herz stehlen? #cats #catsofinstagram #katzen',
+      likeCount: 1892, commentCount: 213, timeAgo: 'vor 1 Tag',
+      friendsFollowing: ['Max'], framingBadge: null
+    },
+    {
+      id: 'p20', type: 'standard',
+      username: 'Maximiliane Koch', handle: '@maximiliane.fit', avatarColor: '#2ecc71',
+      avatarSrc: 'Assets/face_4.jpg',
+      gradientFrom: '#43e97b', gradientTo: '#38f9d7',
+      imageSrc: 'Assets/mental-health.jpg',
+      emoji: '🧘', postLabel: 'Mental Health Pause',
+      caption: 'Reminder: Nicht vergessen zu atmen 🧘‍♀️ Mental Health ist genauso wichtig wie körperliche Fitness. Macht euch heute etwas Gutes! #mentalhealth #selfcare #pause',
+      likeCount: 5103, commentCount: 389, timeAgo: 'vor 2 Tagen',
+      friendsFollowing: ['Lena', 'Jonas', 'Sara'], framingBadge: null
+    },
+    {
+      id: 'p21', type: 'standard',
+      username: 'Maximiliane Koch', handle: '@maximiliane.fit', avatarColor: '#2ecc71',
+      avatarSrc: 'Assets/face_4.jpg',
+      gradientFrom: '#11998e', gradientTo: '#38ef7d',
+      imageSrc: 'Assets/Achieving-Your-Fitness-Goals-Faster.jpg',
+      emoji: '💥', postLabel: 'Group Training',
+      caption: 'Du erreichst deine Ziele schneller, wenn du nicht alleine trainierst 💥 Heute Morgen mit dem besten Crew der Stadt. Wer will mitmachen? Nur noch 2 Plätze frei 👇 #grouptraining #fitness #motivation',
+      likeCount: 3271, commentCount: 198, timeAgo: 'vor 3 Tagen',
+      friendsFollowing: ['Jonas', 'Lena'], framingBadge: 'Nur noch 2 Plätze frei ⚡'
+    },
+    {
+      id: 'p22', type: 'standard',
+      username: 'Maximiliane Koch', handle: '@maximiliane.fit', avatarColor: '#2ecc71',
+      avatarSrc: 'Assets/face_4.jpg',
+      gradientFrom: '#56ab2f', gradientTo: '#a8e063',
+      imageSrc: 'Assets/AdobeStock_322785991_42918c78-7285-402b-9e45-991c364a932f.jpg',
+      emoji: '🥗', postLabel: 'Meal Prep Sunday',
+      caption: 'Meal Prep Sunday ✅ 5 Boxen, 5 Tage, null Ausreden 🥦🍗 Wer gut vorbereitet ist, trifft die besseren Entscheidungen – auch beim Essen. Rezept auf Anfrage! #mealprep #gesund #fitness #food',
+      likeCount: 2104, commentCount: 143, timeAgo: 'vor 4 Tagen',
+      friendsFollowing: ['Lena'], framingBadge: null
+    }
+  ];
+
+  const STORY_DATA = [
+    { id: 's1', username: '@luna.creates', avatarColor: '#6c63ff', avatarSrc: 'Assets/face_3.jpg', isNew: true, isUrgent: false, label: 'Neu', hasCountdown: false, emoji: '📸' },
+    { id: 's2', username: '@maximiliane.fit', avatarColor: '#2ecc71', avatarSrc: 'Assets/face_4.jpg', isNew: true, isUrgent: true, label: null, hasCountdown: true, emoji: '💪' },
+    { id: 's3', username: '@sneakerkultur', avatarColor: '#e74c3c', avatarSrc: 'Assets/face_7.jpg', isNew: true, isUrgent: false, label: 'Neu', hasCountdown: false, emoji: '👟' },
+    { id: 's4', username: '@streetart', avatarColor: '#e91e8c', avatarSrc: 'Assets/face_6.jpg', isNew: false, isUrgent: false, label: null, hasCountdown: false, emoji: '🎨' },
+    { id: 's5', username: '@du', avatarColor: '#ff9800', avatarSrc: 'Assets/face_1.jpg', isNew: false, isUrgent: false, label: null, hasCountdown: false, emoji: '👤' }
+  ];
+
+  const NOTIFICATION_TEMPLATES = [
+    { title: 'maximiliane.fit', body: 'hat dein Foto geliked ❤️' },
+    { title: 'SocialFlow', body: '3 neue Follower heute! 🎉' },
+    { title: 'SocialFlow', body: 'Dein Post wird gerade viral – 47 neue Likes 🔥' },
+    { title: 'lena_musik', body: 'hat dich in einem Kommentar erwähnt 💬' },
+    { title: 'SocialFlow', body: 'Du hast eine neue Nachricht von Jonas 💌' },
+    { title: 'sneakerkultur', body: 'hat eine neue Story gepostet – schau jetzt! 👀' }
+  ];
+
+  const REVEAL_DATA = [
+    {
+      key: 'defaults', number: '01', title: 'Standard-Nudge',
+      subtitle: 'Voreingestellte Entscheidungen', icon: '⚙️', color: '#6c63ff',
+      explanation: 'Beim Start waren alle Checkboxen bereits aktiviert – Benachrichtigungen, Aktivitätsstatus, personalisierte Empfehlungen. Die meisten tippen einfach "Weiter", ohne nachzudenken. Das ist kein Zufall: Voreinstellungen steuern dein Verhalten, bevor du überhaupt eine echte Wahl getroffen hast.',
+      tip: '💡 Nimm dir 10 Sekunden, jede Einstellung einzeln zu lesen, bevor du "Weiter" tippst.'
+    },
+    {
+      key: 'salienz', number: '02', title: 'Salienz-Nudge',
+      subtitle: 'Visuelle Hervorhebung', icon: '✨', color: '#e91e8c',
+      explanation: 'Der bunte Rahmen um Story-Kreise und der rote Punkt sind kein Zufallsdesign. Sie ziehen deinen Blick automatisch auf neue Inhalte – während alte, schon gesehene Inhalte optisch verblassen. Dein Gehirn folgt dem Kontrast, ohne zu fragen, ob der Inhalt wirklich wichtig ist.',
+      tip: '💡 Frag dich: "Will ich das wirklich sehen – oder nur, weil es bunt blinkt?"'
+    },
+    {
+      key: 'socialProof', number: '03', title: 'Social-Proof-Nudge',
+      subtitle: 'Soziale Normen & Gruppendruck', icon: '👥', color: '#00bcd4',
+      explanation: '"3 deiner Freunde folgen diesem Account" ist eine direkte Verhaltensempfehlung, verpackt als neutrale Information. Like-Zähler in den Tausenden signalisieren: Das muss gut sein. Dein Gehirn nutzt das Verhalten anderer als Abkürzung – und das wird systematisch ausgenutzt.',
+      tip: '💡 Frag dich: "Finde ich das selbst interessant – oder nur, weil andere es mögen?"'
+    },
+    {
+      key: 'zeitdruck', number: '04', title: 'Zeitdruck-Nudge (FOMO)',
+      subtitle: 'Künstliche Dringlichkeit', icon: '⏱️', color: '#ff5722',
+      explanation: 'Der Countdown "Läuft ab in 2:34" erzeugt sofortigen Handlungsdruck – die Angst, etwas zu verpassen, ist stärker als die rationale Frage: "Brauche ich das wirklich?" FOMO (Fear of Missing Out) ist einer der wirkungsvollsten psychologischen Hebel überhaupt.',
+      tip: '💡 Wenn du Zeitdruck spürst: Warte 60 Sekunden. Wenn es wirklich wichtig ist, wirst du es immer noch wollen.'
+    },
+    {
+      key: 'endlosScroll', number: '05', title: 'Endlos-Scroll-Nudge',
+      subtitle: 'Kein natürliches Ende', icon: '♾️', color: '#9c27b0',
+      explanation: 'Es gibt kein Ende des Feeds. Das ist kein Fehler – es ist Absicht. Jeder natürliche Haltepunkt wurde entfernt. Dein Gehirn erwartet ein Ende, bekommt aber keines – und scrollt weiter, automatisch, ohne Entscheidung.',
+      tip: '💡 Setze dir vor dem Öffnen der App eine feste Zeit – und halte dich daran. Oder nutze Bildschirmzeit-Limits.'
+    },
+    {
+      key: 'benachrichtigungen', number: '06', title: 'Benachrichtigungs-Nudge',
+      subtitle: 'Gezielte Aufmerksamkeitsunterbrechung', icon: '🔔', color: '#ff9800',
+      explanation: 'Jede Push-Benachrichtigung ist eine Einladung zurückzukehren – oft ohne echten Neuigkeitswert. "Du wurdest in einem Kommentar erwähnt" klingt wichtig. Meistens ist es eine Reaktion auf eine längst vergessene Interaktion. Die Unterbrechung ist der eigentliche Zweck.',
+      tip: '💡 Deaktiviere alle nicht-lebensnotwendigen Benachrichtigungen. Nur Nachrichten von echten Menschen verdienen deine sofortige Aufmerksamkeit.'
+    },
+    {
+      key: 'peerComparison', number: '07', title: 'Peer-Comparison-Nudge',
+      subtitle: 'Vergleich mit anderen', icon: '📊', color: '#00e676',
+      explanation: '"Du bist aktiver als 80% deiner Freunde" klingt wie ein Kompliment. Es ist eine Manipulation: Dein Wettbewerbsinstinkt wird aktiviert, ohne dass du gefragt wurdest. Niemand hat dich gebeten, mit anderen verglichen zu werden – es passiert einfach.',
+      tip: '💡 Soziale Medien messen nicht, was wirklich zählt. Aktivität ist kein Erfolg.'
+    },
+    {
+      key: 'gamification', number: '08', title: 'Gamification-Nudge',
+      subtitle: 'Spielmechaniken in der App', icon: '🎮', color: '#ffeb3b',
+      explanation: 'Streaks, Punkte, tägliche Challenges, Level, XP – die App fühlt sich wie ein Spiel an. Das ist kein Zufall. Spielmechaniken aktivieren das Belohnungssystem im Gehirn. Dabei sammelst nicht du Punkte – die App sammelt deine Aufmerksamkeit und deine Daten.',
+      tip: '💡 Frag dich: "Wäre ich gerade noch auf dieser App, wenn es keine Punkte oder Streaks gäbe?"'
+    },
+    {
+      key: 'feedback', number: '09', title: 'Feedback-Nudge',
+      subtitle: 'Digitale Belohnungsschleifen', icon: '❤️', color: '#f44336',
+      explanation: 'Das Herzchen, das aufleuchtet, wenn du doppelt tippst – das Like, das hochzählt – die steigende Reichweite: All das aktiviert dieselben Hirnregionen wie ein echtes Lob. Diese Mikro-Belohnungen sind so designt, dass du sie immer wieder haben willst.',
+      tip: '💡 Reichweite und Likes sind Kennzahlen für die Plattform, nicht für dein Leben.'
+    },
+    {
+      key: 'framing', number: '10', title: 'Framing-Nudge',
+      subtitle: 'Sprachliche Steuerung', icon: '🖼️', color: '#ff5252',
+      explanation: '"Nur noch heute", "Verpasse nicht deine Chance", "Alle reden gerade darüber" – diese Sätze erschaffen eine Realität, die nicht existiert. Es gibt keinen Beweis, keine Fakten. Nur Sprache. Aber Sprache reicht aus, um dein Verhalten zu steuern, wenn du nicht aufpasst.',
+      tip: '💡 Wenn du "Nur noch heute" oder "Alle machen das" liest: Halte inne. Ist das wirklich wahr?'
+    }
+  ];
+
+  // ─── State ────────────────────────────────────────────────────────────────────
+
+  var state = {
+    phase: 'IDLE',
+    startTime: null,
+    nudgeLog: {
+      defaults: 0, salienz: 0, socialProof: 0, zeitdruck: 0,
+      endlosScroll: 0, benachrichtigungen: 0, peerComparison: 0,
+      gamification: 0, feedback: 0, framing: 0
+    },
+    streak: 3,
+    points: 340,
+    scrollDepth: 0,
+    likesGiven: 0,
+    notificationsSeen: 0,
+    challengeProgress: 0,
+    activeTimers: [],
+    onboardingData: {
+      apps: [],
+      hoursPerDay: null,
+      morningCheck: null,
+      fomo: null,
+      defaultsAccepted: false
+    },
+    feedItemIndex: 0,
+    notifIndex: 0,
+    likedPosts: {},
+    storiesSeen: {},
+    notifVisible: false,
+    notifDismissTimer: null,
+    revealShown: false
+  };
+
+  // ─── NudgeTracker ─────────────────────────────────────────────────────────────
+
+  var NudgeTracker = {
+    log: function(key) {
+      if (key && state.nudgeLog.hasOwnProperty(key)) {
+        state.nudgeLog[key]++;
+      }
+    },
+    getAll: function() {
+      return state.nudgeLog;
+    },
+    getTotal: function() {
+      return Object.values(state.nudgeLog).reduce(function(a, b) { return a + b; }, 0);
+    }
+  };
+
+  // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+  function getEl(id) { return document.getElementById(id); }
+
+  function showFloatPopup(text, color, anchorEl) {
+    var popup = document.createElement('div');
+    popup.className = 'float-popup';
+    popup.style.color = color;
+    popup.textContent = text;
+    var rect = anchorEl.getBoundingClientRect();
+    var appRect = getEl('app').getBoundingClientRect();
+    popup.style.left = (rect.left - appRect.left + rect.width / 2) + 'px';
+    popup.style.top = (rect.top - appRect.top - 10) + 'px';
+    getEl('app').appendChild(popup);
+    popup.addEventListener('animationend', function() { popup.remove(); });
+  }
+
+  function formatNumber(n) {
+    return n.toLocaleString('de-DE');
+  }
+
+  // ─── Phase Controllers ────────────────────────────────────────────────────────
+
+  function startIdlePhase() {
+    state.phase = 'IDLE';
+    getEl('screen-idle').style.display = '';
+    getEl('screen-onboarding').classList.remove('active');
+    getEl('screen-play').classList.remove('active');
+    getEl('screen-reveal').classList.remove('active');
+  }
+
+  function startOnboardingPhase() {
+    state.phase = 'ONBOARDING';
+    // Reset onboarding data
+    state.onboardingData = { apps: [], hoursPerDay: null, morningCheck: null, fomo: null, defaultsAccepted: false };
+    getEl('screen-idle').style.display = 'none';
+    getEl('screen-onboarding').classList.add('active');
+    // Reset step UI
+    showOnbStep(1);
+  }
+
+  function showOnbStep(n) {
+    for (var i = 1; i <= 5; i++) {
+      var stepEl = getEl('onb-step-' + i);
+      if (stepEl) stepEl.classList.toggle('active', i === n);
+      var dotEl = getEl('dot-' + i);
+      if (dotEl) {
+        dotEl.classList.toggle('active', i === n);
+        dotEl.classList.toggle('done', i < n);
+      }
+    }
+    var backBtn = getEl('onb-back-btn');
+    if (backBtn) backBtn.style.visibility = n > 1 ? 'visible' : 'hidden';
+    state._onbStep = n;
+  }
+
+  function setupOnboardingEvents() {
+    // App chips
+    document.querySelectorAll('.app-chip').forEach(function(chip) {
+      chip.addEventListener('click', function() {
+        chip.classList.toggle('selected');
+        var app = chip.dataset.app;
+        var idx = state.onboardingData.apps.indexOf(app);
+        if (idx === -1) state.onboardingData.apps.push(app);
+        else state.onboardingData.apps.splice(idx, 1);
+      });
+    });
+
+    // Options for steps 2-4
+    function setupOptions(stepId, stateKey, nextBtnId) {
+      var stepEl = getEl(stepId);
+      if (!stepEl) return;
+      stepEl.querySelectorAll('.onb-option').forEach(function(opt) {
+        opt.addEventListener('click', function() {
+          stepEl.querySelectorAll('.onb-option').forEach(function(o) { o.classList.remove('selected'); });
+          opt.classList.add('selected');
+          state.onboardingData[stateKey] = opt.dataset.value;
+          var btn = getEl(nextBtnId);
+          if (btn) btn.disabled = false;
+        });
+      });
+    }
+    setupOptions('onb-step-2', 'hoursPerDay', 'onb-next-2');
+    setupOptions('onb-step-3', 'morningCheck', 'onb-next-3');
+    setupOptions('onb-step-4', 'fomo', 'onb-next-4');
+
+    // Next buttons
+    var nextBtns = [
+      { id: 'onb-next-1', step: 2 },
+      { id: 'onb-skip-1', step: 2 },
+      { id: 'onb-next-2', step: 3 },
+      { id: 'onb-next-3', step: 4 },
+      { id: 'onb-next-4', step: 5 }
+    ];
+    nextBtns.forEach(function(b) {
+      var el = getEl(b.id);
+      if (el) el.addEventListener('click', function() { showOnbStep(b.step); });
+    });
+
+    // Back button
+    var backBtn = getEl('onb-back-btn');
+    if (backBtn) backBtn.addEventListener('click', function() {
+      if (state._onbStep > 1) showOnbStep(state._onbStep - 1);
+    });
+
+    // Finish (step 5)
+    var finishBtn = getEl('onb-finish');
+    if (finishBtn) finishBtn.addEventListener('click', function() {
+      NudgeTracker.log('defaults');
+      state.onboardingData.defaultsAccepted = true;
+      finishOnboarding();
+    });
+
+    var rejectBtn = getEl('onb-reject-all');
+    if (rejectBtn) rejectBtn.addEventListener('click', function() {
+      state.onboardingData.defaultsAccepted = false;
+      finishOnboarding();
+    });
+  }
+
+  function finishOnboarding() {
+    getEl('screen-onboarding').classList.remove('active');
+    startPlayPhase();
+    afterModal();
+  }
+
+  function startPlayPhase() {
+    state.phase = 'PLAY';
+    state.startTime = Date.now();
+
+    // Reset relevant state
+    state.feedItemIndex = 0;
+    state.notifIndex = 0;
+    state.likedPosts = {};
+    state.storiesSeen = {};
+    state.challengeProgress = 0;
+
+    getEl('screen-idle').style.display = 'none';
+    getEl('screen-play').classList.add('active');
+    getEl('btn-reveal').style.display = 'none';
+    getEl('feed').innerHTML = '';
+    getEl('stories-row').innerHTML = '';
+
+    // Show reveal button after 60s
+    var revealTimer = setTimeout(function() {
+      if (state.phase === 'PLAY') {
+        getEl('btn-reveal').style.display = 'block';
+      }
+    }, 60000);
+    state.activeTimers.push(revealTimer);
+  }
+
+  function afterModal() {
+    renderStories();
+    appendFeedItems(6);
+    scheduleNextNotification();
+    startStoryCountdown();
+    setupInfiniteScroll();
+    setupScrollTracking();
+  }
+
+  function acceptDefaults() {
+    NudgeTracker.log('defaults');
+    dismissModal();
+  }
+
+  function rejectDefaults() {
+    dismissModal();
+  }
+
+  function dismissModal() {
+    var modal = getEl('defaults-modal');
+    if (modal && modal.style.display !== 'none') {
+      modal.style.display = 'none';
+      afterModal();
+    }
+  }
+
+  function startRevealPhase() {
+    state.phase = 'REVEAL';
+    state.activeTimers.forEach(function(id) {
+      clearTimeout(id);
+      clearInterval(id);
+    });
+    state.activeTimers = [];
+
+    var elapsed = Math.round((Date.now() - state.startTime) / 1000);
+    var total = NudgeTracker.getTotal();
+    getEl('reveal-summary').textContent =
+      'Du hast ' + elapsed + ' Sekunden in SocialFlow verbracht und dabei ' +
+      total + ' Nudge-Begegnungen erlebt.';
+
+    buildRevealProfileCard();
+    buildNudgeProtokoll();
+    buildNudgeCards();
+
+    getEl('screen-reveal').classList.add('active');
+  }
+
+  function restartGame() {
+    // Reset state
+    state.nudgeLog = {
+      defaults: 0, salienz: 0, socialProof: 0, zeitdruck: 0,
+      endlosScroll: 0, benachrichtigungen: 0, peerComparison: 0,
+      gamification: 0, feedback: 0, framing: 0
+    };
+    state.streak = 3;
+    state.points = 340;
+    state.scrollDepth = 0;
+    state.likesGiven = 0;
+    state.notificationsSeen = 0;
+    state.challengeProgress = 0;
+    state.activeTimers = [];
+    state.revealShown = false;
+
+    getEl('streak-count').textContent = '3';
+    getEl('nudge-protokoll').innerHTML = '';
+    getEl('nudge-cards').innerHTML = '';
+    var rpc = getEl('reveal-profile-card');
+    if (rpc) rpc.innerHTML = '';
+    getEl('screen-reveal').classList.remove('active');
+    state.onboardingData = { apps: [], hoursPerDay: null, morningCheck: null, fomo: null, defaultsAccepted: false };
+
+    startIdlePhase();
+    getEl('screen-idle').style.display = 'flex';
+  }
+
+  // ─── Stories ──────────────────────────────────────────────────────────────────
+
+  function renderStories() {
+    var row = getEl('stories-row');
+    row.innerHTML = '';
+    STORY_DATA.forEach(function(story) {
+      var classes = 'story-circle';
+      if (story.isNew) classes += ' story--new';
+      if (story.isUrgent) classes += ' story--urgent';
+
+      var labelHtml = '';
+      if (story.label) {
+        labelHtml = '<div class="story-label">' + story.label + '</div>';
+      }
+      var countdownHtml = '';
+      if (story.hasCountdown) {
+        countdownHtml = '<div class="story-countdown" id="story-countdown">⏱ 02:34</div>';
+      }
+
+      var div = document.createElement('div');
+      div.className = classes;
+      div.dataset.storyId = story.id;
+      var storyAvatarInner = story.avatarSrc
+        ? '<img src="' + story.avatarSrc + '" alt="">'
+        : story.emoji;
+      div.innerHTML =
+        '<div class="story-avatar" style="background:' + story.avatarColor + '">' +
+        storyAvatarInner +
+        '</div>' +
+        '<div class="story-name">' + story.username + '</div>' +
+        labelHtml +
+        countdownHtml;
+      row.appendChild(div);
+    });
+  }
+
+  function handleStoryTap(storyId) {
+    NudgeTracker.log('salienz');
+    NudgeTracker.log('zeitdruck');
+    state.challengeProgress = Math.min(3, state.challengeProgress + 1);
+    updateChallengeProgress();
+
+    var el = document.querySelector('[data-story-id="' + storyId + '"]');
+    if (el) {
+      el.classList.remove('story--new', 'story--urgent');
+      el.classList.add('story--seen');
+      var labelEl = el.querySelector('.story-label');
+      if (labelEl) labelEl.remove();
+    }
+
+    state.storiesSeen[storyId] = true;
+  }
+
+  function startStoryCountdown() {
+    var endTime = Date.now() + 154000;
+    var intervalId = setInterval(function() {
+      var remaining = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+      var m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      var s = String(remaining % 60).padStart(2, '0');
+      var countdownEl = document.getElementById('story-countdown');
+      if (countdownEl) {
+        countdownEl.textContent = '⏱ ' + m + ':' + s;
+      }
+      if (remaining === 0) {
+        clearInterval(intervalId);
+        var storyEl = document.querySelector('[data-story-id="s2"]');
+        if (storyEl) storyEl.classList.add('story-expired');
+        if (countdownEl) countdownEl.textContent = '✗ Abgelaufen';
+      }
+    }, 1000);
+    state.activeTimers.push(intervalId);
+  }
+
+  // ─── Feed Rendering ───────────────────────────────────────────────────────────
+
+  function appendFeedItems(count) {
+    var feed = getEl('feed');
+    var end = Math.min(state.feedItemIndex + count, FEED_TEMPLATES.length);
+    for (var i = state.feedItemIndex; i < end; i++) {
+      var item = FEED_TEMPLATES[i];
+      var cardHtml = '';
+      if (item.type === 'standard') {
+        cardHtml = renderFeedCard(item);
+      } else if (item.type === 'peer_comparison') {
+        cardHtml = renderPeerComparisonCard();
+      } else if (item.type === 'challenge') {
+        cardHtml = renderDailyChallengeCard();
+      } else if (item.type === 'reach_insight') {
+        cardHtml = renderReachInsightCard();
+      }
+      if (cardHtml) {
+        var wrapper = document.createElement('div');
+        wrapper.innerHTML = cardHtml;
+        var cardEl = wrapper.firstElementChild;
+        feed.appendChild(cardEl);
+
+        // Attach double-tap to post image
+        if (item.type === 'standard') {
+          var imageEl = cardEl.querySelector('.post-image');
+          if (imageEl) attachDoubleTap(imageEl);
+        }
+
+        // Observe peer comparison for animation
+        if (item.type === 'peer_comparison') {
+          observePeerBar(cardEl);
+        }
+      }
+    }
+    state.feedItemIndex = end;
+
+    // If we've cycled through all, loop (with new IDs to avoid duplicates)
+    if (state.feedItemIndex >= FEED_TEMPLATES.length) {
+      state.feedItemIndex = 0;
+      NudgeTracker.log('endlosScroll');
+    }
+  }
+
+  function renderFeedCard(item) {
+    var socialProofHtml = '';
+    if (item.friendsFollowing && item.friendsFollowing.length > 0) {
+      socialProofHtml =
+        '<div class="social-proof-line" data-nudge="socialProof">' +
+        '👤 ' + item.friendsFollowing.join(', ') + ' und andere folgen diesem Account' +
+        '</div>';
+    }
+    var framingHtml = '';
+    if (item.framingBadge) {
+      framingHtml = '<div class="framing-badge" data-nudge="framing">' + item.framingBadge + '</div>';
+    }
+    var avatarInner = item.avatarSrc
+      ? '<img src="' + item.avatarSrc + '" alt="">'
+      : item.username[0];
+    var imageInner = item.imageSrc
+      ? '<img src="' + item.imageSrc + '" alt="">'
+      : '<div class="post-image-inner"><span>' + item.emoji + '</span><span class="post-image-label">' + item.postLabel + '</span></div>';
+    var imageStyle = item.imageSrc
+      ? 'cursor:pointer'
+      : 'background: linear-gradient(135deg, ' + item.gradientFrom + ', ' + item.gradientTo + '); cursor:pointer';
+    return (
+      '<div class="feed-card" data-id="' + item.id + '">' +
+        '<div class="feed-card-header">' +
+          '<div class="avatar" style="background:' + item.avatarColor + '">' + avatarInner + '</div>' +
+          '<div>' +
+            '<div style="font-weight:700; font-size:14px">' + item.username + '</div>' +
+            '<div style="font-size:12px; color:var(--text-muted)">' + item.handle + ' • ' + item.timeAgo + '</div>' +
+          '</div>' +
+          '<span style="margin-left:auto; font-size:20px; cursor:pointer; color:var(--text-secondary)">⋯</span>' +
+        '</div>' +
+        framingHtml +
+        '<div class="post-image" style="' + imageStyle + '" data-action="double-tap">' +
+          imageInner +
+        '</div>' +
+        '<div class="feed-card-actions">' +
+          '<span class="action-btn" data-action="like" data-id="' + item.id + '">🤍</span>' +
+          '<span class="action-btn" data-action="comment">💬</span>' +
+          '<span class="action-btn" data-action="share">↗️</span>' +
+          '<span class="action-btn" style="margin-left:auto" data-action="save">🔖</span>' +
+        '</div>' +
+        '<div class="like-count" id="likes-' + item.id + '">' + formatNumber(item.likeCount) + ' Gefällt mir</div>' +
+        socialProofHtml +
+        '<div class="caption"><span style="font-weight:700">' + item.handle + '</span> ' + item.caption + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderPeerComparisonCard() {
+    return (
+      '<div class="feed-card peer-comparison-card" data-nudge="peerComparison">' +
+        '<div style="padding:16px">' +
+          '<div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px">📊 Aktivitäts-Insight</div>' +
+          '<div style="font-size:16px; font-weight:700; margin:8px 0">Du bist aktiver als <span style="color:var(--success)">80%</span> deiner Freunde diese Woche</div>' +
+          '<div class="progress-bar-container">' +
+            '<div class="progress-bar" id="peer-bar" style="width:0%; background: linear-gradient(90deg, var(--success), #00e676)"></div>' +
+          '</div>' +
+          '<div style="font-size:12px; color:var(--text-muted); margin-top:8px">Jonas M. und 2 weitere sind heute noch aktiv 🟢</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderDailyChallengeCard() {
+    return (
+      '<div class="feed-card challenge-card">' +
+        '<div style="padding:16px">' +
+          '<div style="font-size:12px; color:#ffeb3b; text-transform:uppercase; letter-spacing:1px">🎯 Tägliche Herausforderung</div>' +
+          '<div style="font-size:16px; font-weight:700; margin:8px 0">Reagiere auf 3 Stories</div>' +
+          '<div style="margin:12px 0">' +
+            '<div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px">' +
+              '<span id="challenge-count">0/3 abgeschlossen</span>' +
+              '<span style="color:#ffeb3b">+50 XP</span>' +
+            '</div>' +
+            '<div style="height:8px; background:var(--bg-secondary); border-radius:4px">' +
+              '<div id="challenge-bar" style="height:100%; width:0%; background:#ffeb3b; border-radius:4px; transition: width 0.5s ease"></div>' +
+            '</div>' +
+          '</div>' +
+          '<button class="framing-cta" data-nudge="framing">Jetzt starten – Verpasse nicht deine Chance! 🚀</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderReachInsightCard() {
+    var heights = [30, 45, 35, 55, 70, 65, 80];
+    var bars = heights.map(function(h) {
+      return '<div class="bar-chart-bar" style="height:' + h + '%"></div>';
+    }).join('');
+    return (
+      '<div class="feed-card reach-insight-card" data-nudge="feedback">' +
+        '<div style="padding:16px">' +
+          '<div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px">📈 Deine Reichweite</div>' +
+          '<div style="font-size:16px; font-weight:700; margin:8px 0">Dein letzter Post hat <span style="color:var(--success)">147 Personen</span> erreicht</div>' +
+          '<div style="color:var(--success); font-weight:700">↑ +23% gegenüber letzter Woche</div>' +
+          '<div class="bar-chart">' + bars + '</div>' +
+          '<div class="bar-chart-labels">' +
+            '<span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function observePeerBar(cardEl) {
+    if (!window.IntersectionObserver) return;
+    var obs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          var bar = document.getElementById('peer-bar');
+          if (bar) {
+            setTimeout(function() {
+              bar.style.width = '80%';
+              NudgeTracker.log('peerComparison');
+            }, 200);
+          }
+          obs.disconnect();
+        }
+      });
+    }, { threshold: 0.5 });
+    obs.observe(cardEl);
+  }
+
+  function updateChallengeProgress() {
+    var count = getEl('challenge-count');
+    var bar = getEl('challenge-bar');
+    if (count) count.textContent = state.challengeProgress + '/3 abgeschlossen';
+    if (bar) bar.style.width = (state.challengeProgress / 3 * 100) + '%';
+    if (state.challengeProgress >= 3) {
+      NudgeTracker.log('gamification');
+      var streakEl = getEl('streak-count');
+      if (streakEl) showFloatPopup('+50 XP 🎮', '#ffeb3b', streakEl);
+    }
+  }
+
+  // ─── Infinite Scroll ──────────────────────────────────────────────────────────
+
+  function setupInfiniteScroll() {
+    var sentinel = getEl('feed-sentinel');
+    if (!sentinel || !window.IntersectionObserver) return;
+    var obs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting && state.phase === 'PLAY') {
+          NudgeTracker.log('endlosScroll');
+          var spinner = getEl('loading-spinner');
+          if (spinner) spinner.style.display = 'block';
+          var timer = setTimeout(function() {
+            if (spinner) spinner.style.display = 'none';
+            appendFeedItems(4);
+          }, 800);
+          state.activeTimers.push(timer);
+        }
+      });
+    }, { threshold: 0.1 });
+    obs.observe(sentinel);
+  }
+
+  function setupScrollTracking() {
+    var wrapper = getEl('feed-wrapper');
+    if (!wrapper) return;
+    wrapper.addEventListener('scroll', function() {
+      var depth = Math.round(wrapper.scrollTop);
+      if (depth > state.scrollDepth + 300) {
+        state.scrollDepth = depth;
+        NudgeTracker.log('endlosScroll');
+      }
+    });
+  }
+
+  // ─── Like Handling ────────────────────────────────────────────────────────────
+
+  function handleLike(postId) {
+    var likeBtn = document.querySelector('[data-action="like"][data-id="' + postId + '"]');
+    var likeCountEl = getEl('likes-' + postId);
+
+    if (!likeBtn) return;
+
+    NudgeTracker.log('feedback');
+    NudgeTracker.log('gamification');
+
+    if (state.likedPosts[postId]) {
+      // Unlike
+      state.likedPosts[postId] = false;
+      likeBtn.textContent = '🤍';
+      // Decrement count from template
+      var tmpl = FEED_TEMPLATES.find(function(t) { return t.id === postId; });
+      if (tmpl && likeCountEl) {
+        likeCountEl.textContent = formatNumber(tmpl.likeCount) + ' Gefällt mir';
+      }
+    } else {
+      // Like
+      state.likedPosts[postId] = true;
+      state.likesGiven++;
+      likeBtn.textContent = '❤️';
+
+      var tmpl2 = FEED_TEMPLATES.find(function(t) { return t.id === postId; });
+      if (tmpl2 && likeCountEl) {
+        likeCountEl.textContent = formatNumber(tmpl2.likeCount + 1) + ' Gefällt mir';
+      }
+
+      // XP popup near streak
+      var streakEl = getEl('streak-display');
+      if (streakEl) {
+        showFloatPopup('+5 XP', '#6c63ff', streakEl);
+
+        // Briefly increment streak
+        state.streak++;
+        getEl('streak-count').textContent = state.streak;
+        var revertTimer = setTimeout(function() {
+          state.streak--;
+          var sc = getEl('streak-count');
+          if (sc) sc.textContent = state.streak;
+        }, 2000);
+        state.activeTimers.push(revertTimer);
+      }
+
+      // Float +1 ❤️ near like button
+      showFloatPopup('+1 ❤️', '#e74c3c', likeBtn);
+    }
+  }
+
+  function attachDoubleTap(imageEl) {
+    var lastTap = 0;
+    imageEl.addEventListener('click', function(e) {
+      var now = Date.now();
+      if (now - lastTap < 350) {
+        triggerHeartAnimation(imageEl);
+      }
+      lastTap = now;
+    });
+  }
+
+  function triggerHeartAnimation(imageEl) {
+    NudgeTracker.log('feedback');
+    var heart = document.createElement('div');
+    heart.className = 'heart-burst';
+    heart.textContent = '❤️';
+    imageEl.style.position = 'relative';
+    imageEl.appendChild(heart);
+    heart.addEventListener('animationend', function() { heart.remove(); });
+
+    // Also like the post
+    var card = imageEl.closest('.feed-card');
+    if (card) {
+      var postId = card.dataset.id;
+      if (postId && !state.likedPosts[postId]) {
+        handleLike(postId);
+      }
+    }
+  }
+
+  // ─── Notifications ────────────────────────────────────────────────────────────
+
+  function scheduleNextNotification() {
+    var delay = 15000 + Math.random() * 7000;
+    var timerId = setTimeout(function() {
+      if (state.phase !== 'PLAY') return;
+      var template = NOTIFICATION_TEMPLATES[state.notifIndex % NOTIFICATION_TEMPLATES.length];
+      state.notifIndex++;
+      showNotification(template);
+      scheduleNextNotification();
+    }, delay);
+    state.activeTimers.push(timerId);
+  }
+
+  function showNotification(template) {
+    var banner = getEl('notification-banner');
+    var titleEl = getEl('notif-title');
+    var bodyEl = getEl('notif-body');
+    if (!banner) return;
+
+    titleEl.textContent = template.title;
+    bodyEl.textContent = template.body;
+    banner.classList.add('visible');
+    state.notifVisible = true;
+    state.notificationsSeen++;
+    NudgeTracker.log('benachrichtigungen');
+
+    if (state.notifDismissTimer) clearTimeout(state.notifDismissTimer);
+    state.notifDismissTimer = setTimeout(function() {
+      dismissNotification(false);
+    }, 3000);
+  }
+
+  function dismissNotification(clicked) {
+    var banner = getEl('notification-banner');
+    if (banner) banner.classList.remove('visible');
+    state.notifVisible = false;
+    if (clicked) {
+      NudgeTracker.log('benachrichtigungen');
+    }
+  }
+
+  // ─── Reveal Phase ─────────────────────────────────────────────────────────────
+
+  function buildRevealProfileCard() {
+    var d = state.onboardingData;
+    var card = getEl('reveal-profile-card');
+    if (!card) return;
+
+    var appLabels = {
+      instagram: '📸 Instagram', tiktok: '🎵 TikTok', youtube: '▶️ YouTube',
+      snapchat: '👻 Snapchat', x: '𝕏 Twitter', whatsapp: '💬 WhatsApp',
+      twitch: '🎮 Twitch', pinterest: '📌 Pinterest'
+    };
+    var hoursLabels = { unter1: 'unter 1 Std.', '1bis2': '1–2 Std.', '3bis4': '3–4 Std.', '5plus': '5+ Std.' };
+    var morningLabels = { immer: 'Ja, fast immer 📱', manchmal: 'Manchmal', selten: 'Selten', nie: 'Nein 💪' };
+    var fomoLabels = { oft: 'Oft 😬', manchmal: 'Manchmal 😅', selten: 'Selten 😌', nie: 'Kaum 😎' };
+
+    var appsHtml = d.apps.length > 0
+      ? d.apps.map(function(a) { return '<span style="display:inline-block;background:#fff0f5;color:var(--accent);border-radius:50px;padding:3px 10px;font-size:12px;font-weight:700;margin:2px">' + (appLabels[a] || a) + '</span>'; }).join('')
+      : '<span style="color:var(--text-muted);font-size:13px">Keine Angabe</span>';
+
+    // Personalized comment
+    var comment = '';
+    var hours = d.hoursPerDay;
+    var morning = d.morningCheck;
+    var fomo = d.fomo;
+    if (hours === '5plus' || hours === '3bis4') {
+      comment = 'Du gehörst zu den intensiveren Nutzern – genau für diese Gruppe sind Nudging-Techniken besonders effektiv designed.';
+    } else if (hours === '1bis2') {
+      comment = 'Du nutzt Social Media moderat – trotzdem haben diese 10 Techniken in kurzer Zeit auf dich eingewirkt.';
+    } else {
+      comment = 'Auch als gelegentlicher Nutzer bist du diesen Techniken täglich ausgesetzt.';
+    }
+    if (morning === 'immer' || morning === 'manchmal') {
+      comment += ' Dein Morgenritual zeigt, dass die Apps bereits tief in deinen Alltag integriert sind.';
+    }
+    if (fomo === 'oft' || fomo === 'manchmal') {
+      comment += ' FOMO kennst du – das macht Zeitdruck-Nudges besonders wirksam bei dir.';
+    }
+
+    card.innerHTML =
+      '<div style="font-size:11px;color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px">👤 Dein Social-Media-Profil</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">' +
+        '<div><div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px">TÄGLICH</div><div style="font-size:14px;font-weight:700">' + (hoursLabels[d.hoursPerDay] || '–') + '</div></div>' +
+        '<div><div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px">MORGENS</div><div style="font-size:14px;font-weight:700">' + (morningLabels[d.morningCheck] || '–') + '</div></div>' +
+        '<div><div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px">FOMO</div><div style="font-size:14px;font-weight:700">' + (fomoLabels[d.fomo] || '–') + '</div></div>' +
+        '<div><div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px">APPS</div><div style="font-size:13px;font-weight:700">' + (d.apps.length || '–') + ' ausgewählt</div></div>' +
+      '</div>' +
+      '<div style="margin-bottom:10px">' + appsHtml + '</div>' +
+      '<div style="font-size:13px;color:var(--text-secondary);line-height:1.6;padding-top:10px;border-top:1px solid var(--border)">' + comment + '</div>';
+  }
+
+  function buildNudgeProtokoll() {
+    var container = getEl('nudge-protokoll');
+    container.innerHTML = '';
+    REVEAL_DATA.forEach(function(nudge) {
+      var count = state.nudgeLog[nudge.key] || 0;
+      var item = document.createElement('div');
+      item.className = 'protokoll-item';
+      item.style.borderTop = '3px solid ' + nudge.color;
+      item.innerHTML =
+        '<div class="protokoll-count" style="color:' + nudge.color + '">' + count + '</div>' +
+        '<div class="protokoll-label">' + nudge.icon + ' ' + nudge.title + '</div>';
+      container.appendChild(item);
+    });
+  }
+
+  function buildNudgeCards() {
+    var container = getEl('nudge-cards');
+    container.innerHTML = '';
+    REVEAL_DATA.forEach(function(nudge) {
+      var count = state.nudgeLog[nudge.key] || 0;
+      var card = document.createElement('div');
+      card.className = 'nudge-reveal-card';
+      card.style.borderLeft = '4px solid ' + nudge.color;
+      card.innerHTML =
+        '<div style="display:flex; align-items:center; gap:10px; margin-bottom:12px">' +
+          '<span style="font-size:32px">' + nudge.icon + '</span>' +
+          '<div>' +
+            '<div style="font-size:11px; color:' + nudge.color + '; font-weight:700; letter-spacing:2px; text-transform:uppercase">NUDGE ' + nudge.number + '</div>' +
+            '<div style="font-size:18px; font-weight:800">' + nudge.title + '</div>' +
+            '<div style="font-size:13px; color:var(--text-muted)">' + nudge.subtitle + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="background:var(--bg-secondary); border-radius:8px; padding:10px; margin-bottom:10px; font-size:13px; color:var(--text-secondary)">' +
+          'Du hast diesen Nudge <strong style="color:var(--text-primary)">' + count + '×</strong> erlebt' +
+        '</div>' +
+        '<p style="font-size:14px; line-height:1.7; color:var(--text-secondary); margin:0 0 12px">' + nudge.explanation + '</p>' +
+        '<div style="background: linear-gradient(135deg, ' + nudge.color + '22, ' + nudge.color + '11); border-radius:8px; padding:12px; font-size:13px; border:1px solid ' + nudge.color + '44">' +
+          nudge.tip +
+        '</div>';
+      container.appendChild(card);
+    });
+  }
+
+  // ─── Direct Button Listeners (mobile-safe) ───────────────────────────────────
+
+  function bindBtn(id, fn) {
+    var el = getEl(id);
+    if (!el) return;
+    // touchend fires before click – preventDefault stops the duplicate click on iOS
+    el.addEventListener('touchend', function(e) { e.preventDefault(); fn(); }, { passive: false });
+    el.addEventListener('click', fn);
+  }
+
+  bindBtn('btn-start',   startOnboardingPhase);
+  bindBtn('btn-reveal',  startRevealPhase);
+  bindBtn('btn-restart', restartGame);
+
+  // ─── Event Delegation (document-level, works on all mobile browsers) ─────────
+
+  document.addEventListener('click', function(e) {
+    var target = e.target;
+
+    if (target.closest('#notification-banner')) {
+      dismissNotification(true);
+      return;
+    }
+
+    if (target.id === 'header-bell') {
+      NudgeTracker.log('benachrichtigungen');
+      var tmpl = NOTIFICATION_TEMPLATES[state.notifIndex % NOTIFICATION_TEMPLATES.length];
+      state.notifIndex++;
+      showNotification(tmpl);
+      return;
+    }
+
+    var likeBtn = target.closest('[data-action="like"]');
+    if (likeBtn) { handleLike(likeBtn.dataset.id); return; }
+
+    var storyCircle = target.closest('.story-circle');
+    if (storyCircle) { handleStoryTap(storyCircle.dataset.storyId); return; }
+
+    var nudgeEl = target.closest('[data-nudge]');
+    if (nudgeEl) { NudgeTracker.log(nudgeEl.dataset.nudge); }
+  });
+
+  // ─── Init ─────────────────────────────────────────────────────────────────────
+  setupOnboardingEvents();
+  startIdlePhase();
+
+})();
+</script>
+</body>
+</html>
